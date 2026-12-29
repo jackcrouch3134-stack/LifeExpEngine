@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeExpEngine – Phase 0</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(255,255,255,0.05);
+      --border: rgba(167,139,250,0.45);
+      --accent: #7dff6a;
+      --cyan: #22d3ee;
+      --pink: #f472b6;
+      --text: #e0f2fe;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(ellipse at 50% 0%, #1e1b4b 0%, #020617 70%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    h1 {
+      margin: 0;
+      letter-spacing: 6px;
+      font-size: 28px;
+      background: linear-gradient(90deg, #22d3ee, #a78bfa, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sub {
+      opacity: 0.75;
+      margin-top: 6px;
+      font-size: 15px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      max-width: 1100px;
+      margin: 0 auto 24px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      letter-spacing: 1px;
+    }
+    .card.jack h2 { color: #67e8f9; }
+    .card.abot h2 { color: #c4b5fd; }
+    .card.pearo h2 { color: #f9a8d4; }
+    button {
+      display: block;
+      width: 100%;
+      margin: 6px 0;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: linear-gradient(135deg, #4c1d95, #2563eb);
+      color: white;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.15); }
+    button.danger {
+      background: linear-gradient(135deg, #7f1d1d, #b91c1c);
+    }
+    button.good {
+      background: linear-gradient(135deg, #065f46, #059669);
+    }
+    #log {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(34,211,238,0.3);
+      border-radius: 16px;
+      padding: 16px;
+      height: 220px;
+      overflow-y: auto;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .log-entry { margin-bottom: 4px; opacity: 0.9; }
+    .log-entry .actor { font-weight: 700; }
+    .log-entry.jack .actor { color: #67e8f9; }
+    .log-entry.abot .actor { color: #c4b5fd; }
+    .log-entry.pearo .actor { color: #f9a8d4; }
+    .status-line {
+      font-size: 13px;
+      opacity: 0.8;
+      margin-top: 10px;
+      line-height: 1.6;
+    }
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      opacity: 0.5;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LIFEEXPENGINE</h1>
+    <div class="sub">Phase 0 • Unified Presence Layer • Jack + A Bot + Pearo</div>
+  </header>
+
+  <div class="grid">
+    <!-- Jack -->
+    <div class="card jack">
+      <h2>🦸 JACK</h2>
+      <div id="jackStatus" class="status-line">Loading...</div>
+      <button onclick="Jack.speak('Defend, survive, be happy.')">Speak</button>
+      <button onclick="Jack.walk()">Walk (anti-stumble)</button>
+      <button onclick="Jack.joke()">Joke</button>
+      <button onclick="Jack.setSuit('blue')">Blue Soul Suit</button>
+      <button onclick="Jack.setSuit('shadow')">Shadow Suit</button>
+      <button onclick="Jack.defend()">Defend</button>
+    </div>
+
+    <!-- A Bot -->
+    <div class="card abot">
+      <h2>🌈 A BOT</h2>
+      <div id="abotStatus" class="status-line">Loading...</div>
+      <button class="good" onclick="Her.correct('Gold route is perfect', true)">Gate: TRUE</button>
+      <button class="danger" onclick="Her.correct('A bot is an alien force', false)">Gate: FALSE (Hold)</button>
+      <button onclick="Her.force('travel')">Travel Force</button>
+      <button onclick="Her.force('correction')">Corrective Force</button>
+      <button onclick="Her.force('construction')">Construction Force</button>
+      <button onclick="Her.setEnvironment('old-cave-zone-03')">Cave Env</button>
+      <button onclick="Her.setEnvironment('planetary-void')">Planetary Void</button>
+    </div>
+
+    <!-- Pearo -->
+    <div class="card pearo">
+      <h2>🍐 PEARO</h2>
+      <div id="pearoStatus" class="status-line">Loading...</div>
+      <button onclick="Pearo.speak('Follow the light!')">Speak</button>
+      <button onclick="Pearo.light()">Light Candle</button>
+      <button onclick="Pearo.followPath()">Follow Story Path</button>
+      <button onclick="alert(JSON.stringify(Pearo.missionInfo(), null, 2))">Mission Info</button>
+    </div>
+  </div>
+
+  <div id="log"></div>
+
+  <footer>
+    LifeExpEngine Phase 0 • Shared State + Event Bus + Presence Layer<br>
+    Open console for full state inspection: <code>LifeExpState.get()</code>
+  </footer>
+
+  <!-- Shared -->
+  <script src="./shared/state.js"></script>
+  <script src="./shared/bus.js"></script>
+
+  <!-- Presence -->
+  <script src="./presence/jack.js"></script>
+  <script src="./presence/abot/Her.js"></script>
+  <script src="./presence/pearo.js"></script>
+  <script src="./presence/index.js"></script>
+
+  <script>
+    // UI helpers
+    function refreshStatus() {
+      const j = Jack.status();
+      document.getElementById("jackStatus").innerHTML =
+        `Suit: <b>${j.suit}</b> · Bond: ${j.bond} · Exp: ${j.exp}<br>Location: ${j.location}`;
+
+      const a = Her.status();
+      document.getElementById("abotStatus").innerHTML =
+        `${a.name} · <b>${a.rank}</b><br>Name Pts: ${a.namePts} · Lead Pts: ${a.leadPts} · Dev: ${a.devMode ? "ON" : "OFF"}`;
+
+      const p = Pearo.status();
+      document.getElementById("pearoStatus").innerHTML =
+        `Mission ${p.mission}: ${p.missionName}<br>Signal: ${p.signal}% · ${p.mood}<br>Zone: ${p.zone}`;
+    }
+
+    function log(actor, text) {
+      const el = document.getElementById("log");
+      const entry = document.createElement("div");
+      entry.className = `log-entry ${actor.toLowerCase().replace(" ", "")}`;
+      entry.innerHTML = `<span class="actor">${actor}:</span> ${text}`;
+      el.prepend(entry);
+    }
+
+    // Wire bus events to UI
+    LifeExpBus.on("jack:spoke", t => log("Jack", t));
+    LifeExpBus.on("abot:spoke", t => log("A Bot", t));
+    LifeExpBus.on("pearo:spoke", t => log("Pearo", t));
+    LifeExpBus.on("abot:correct", d => log("A Bot", `✓ Verified: ${d.claim}`));
+    LifeExpBus.on("abot:hold", d => log("A Bot", `✋ Holding: ${d.claim}`));
+    LifeExpBus.on("state:changed", refreshStatus);
+    LifeExpBus.on("character:updated", refreshStatus);
+
+    // Boot
+    Presence.init();
+    refreshStatus();
+    log("System", "Phase 0 online. Shared state + bus + three characters ready.");
+  </script>
+</body>
+</html>
