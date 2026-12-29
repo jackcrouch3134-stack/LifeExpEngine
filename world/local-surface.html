@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>LifeExpEngine – Local Surface</title>
+  <style>
+    :root {
+      --cyan: #22d3ee;
+      --violet: #a78bfa;
+      --pink: #f472b6;
+      --green: #4ade80;
+      --bg: #020617;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: system-ui, -apple-system, sans-serif; color: #e0f2fe; }
+    #canvas-container { position: absolute; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .hud-top {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: 14px 18px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10;
+      background: linear-gradient(to bottom, rgba(2,6,23,0.85), transparent);
+    }
+    .hud-top > * { pointer-events: auto; }
+    .title-block h1 {
+      font-size: 15px; letter-spacing: 3px; font-weight: 700;
+      background: linear-gradient(90deg, #22d3ee, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .coords { font-size: 12px; opacity: 0.7; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .mini-earth-btn {
+      background: rgba(15,23,42,0.8);
+      border: 1px solid rgba(34,211,238,0.5);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: #22d3ee;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      backdrop-filter: blur(8px);
+    }
+    .mini-earth-btn:hover { background: rgba(34,211,238,0.15); }
+
+    .presence {
+      position: absolute; top: 70px; left: 18px;
+      display: flex; flex-direction: column; gap: 8px;
+      z-index: 10; pointer-events: none;
+    }
+    .char-pill {
+      background: rgba(15,23,42,0.75);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 6px 14px 6px 8px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 600;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+    .char-pill .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .char-pill.jack .dot { background: #22d3ee; box-shadow: 0 0 8px #22d3ee; }
+    .char-pill.abot .dot { background: #a78bfa; box-shadow: 0 0 8px #a78bfa; }
+    .char-pill.pearo .dot { background: #f472b6; box-shadow: 0 0 8px #f472b6; }
+
+    .hud-bottom {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 16px 18px 20px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      pointer-events: none; z-index: 10;
+      background: linear-gradient(to top, rgba(2,6,23,0.9), transparent);
+    }
+    .hud-bottom > * { pointer-events: auto; }
+
+    .hint { font-size: 12px; opacity: 0.65; line-height: 1.5; max-width: 260px; }
+
+    .wasd {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 6px;
+    }
+    .wasd button {
+      background: rgba(15,23,42,0.85);
+      border: 1px solid rgba(34,211,238,0.35);
+      border-radius: 10px;
+      color: #e0f2fe;
+      font-weight: 700; font-size: 14px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    .wasd button:active, .wasd button.active {
+      background: rgba(34,211,238,0.25);
+      border-color: #22d3ee;
+    }
+    .wasd .w { grid-column: 2; }
+    .wasd .a { grid-column: 1; grid-row: 2; }
+    .wasd .s { grid-column: 2; grid-row: 2; }
+    .wasd .d { grid-column: 3; grid-row: 2; }
+
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .action-btn {
+      background: rgba(15,23,42,0.85);
+      border: 1px solid rgba(167,139,250,0.4);
+      border-radius: 10px;
+      padding: 9px 14px;
+      color: #e0f2fe;
+      font-size: 12px; font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    .action-btn:hover { border-color: #a78bfa; background: rgba(167,139,250,0.15); }
+
+    #dialogue {
+      position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%);
+      max-width: 420px; width: 90%;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(34,211,238,0.35);
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 14px;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 12;
+      backdrop-filter: blur(10px);
+    }
+    #dialogue.show { opacity: 1; }
+    #dialogue .who { font-weight: 700; margin-right: 6px; }
+    #dialogue.jack .who { color: #22d3ee; }
+    #dialogue.abot .who { color: #a78bfa; }
+    #dialogue.pearo .who { color: #f472b6; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="hud-top">
+    <div class="title-block">
+      <h1>LOCAL SURFACE</h1>
+      <div class="coords" id="coords">X 0.0 m  ·  Z 0.0 m</div>
+    </div>
+    <button class="mini-earth-btn" onclick="goMiniEarth()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18"/>
+      </svg>
+      View mini Earth
+    </button>
+  </div>
+
+  <div class="presence">
+    <div class="char-pill jack"><span class="dot"></span> Jack · Active</div>
+    <div class="char-pill abot"><span class="dot"></span> A Bot · Watching</div>
+    <div class="char-pill pearo"><span class="dot"></span> Pearo · Ready</div>
+  </div>
+
+  <div id="dialogue"></div>
+
+  <div class="hud-bottom">
+    <div class="hint">
+      Click scene, then WASD / arrows<br>
+      Continuous floor · Conceptual terrain<br>
+      Jack is the walker
+    </div>
+
+    <div class="action-row">
+      <button class="action-btn" onclick="Jack.joke()">Jack Joke</button>
+      <button class="action-btn" onclick="Her.correct('Local surface stable', true)">A Bot Verify</button>
+      <button class="action-btn" onclick="Pearo.light()">Pearo Light</button>
+      <button class="action-btn" onclick="Jack.setSuit(Jack.status().suit==='blue'?'shadow':'blue')">Toggle Suit</button>
+    </div>
+
+    <div class="wasd">
+      <button class="w" data-key="w">W</button>
+      <button class="a" data-key="a">A</button>
+      <button class="s" data-key="s">S</button>
+      <button class="d" data-key="d">D</button>
+    </div>
+  </div>
+
+  <script src="../shared/state.js"></script>
+  <script src="../shared/bus.js"></script>
+  <script src="../presence/jack.js"></script>
+  <script src="../presence/abot/Her.js"></script>
+  <script src="../presence/pearo.js"></script>
+  <script src="../presence/index.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    let scene, camera, renderer, clock;
+    let jackGroup;
+    let keys = {};
+    let velocity = new THREE.Vector3();
+    let direction = new THREE.Vector3();
+    const SPEED = 4.2;
+
+    function init() {
+      const container = document.getElementById("canvas-container");
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x020617);
+      scene.fog = new THREE.FogExp2(0x020617, 0.028);
+
+      camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.set(0, 3.2, 7.5);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      clock = new THREE.Clock();
+
+      const ambient = new THREE.AmbientLight(0x334466, 0.55);
+      scene.add(ambient);
+
+      const keyLight = new THREE.DirectionalLight(0x88ccff, 0.9);
+      keyLight.position.set(5, 12, 8);
+      scene.add(keyLight);
+
+      const rim = new THREE.DirectionalLight(0xa78bfa, 0.45);
+      rim.position.set(-6, 4, -4);
+      scene.add(rim);
+
+      const groundLight = new THREE.PointLight(0x22d3ee, 0.6, 18);
+      groundLight.position.set(0, 0.3, 0);
+      scene.add(groundLight);
+
+      const groundGeo = new THREE.PlaneGeometry(80, 80);
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: 0x0a1628,
+        metalness: 0.2,
+        roughness: 0.85,
+        transparent: true,
+        opacity: 0.9
+      });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
+
+      const gridHelper = new THREE.GridHelper(60, 60, 0x22d3ee, 0x0e7490);
+      gridHelper.material.opacity = 0.35;
+      gridHelper.material.transparent = true;
+      gridHelper.position.y = 0.01;
+      scene.add(gridHelper);
+
+      const ringGeo = new THREE.RingGeometry(28, 28.15, 128);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x22d3ee,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.25
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.02;
+      scene.add(ring);
+
+      addStars();
+
+      jackGroup = createJack();
+      scene.add(jackGroup);
+
+      const abot = createABotOrb();
+      abot.position.set(1.4, 1.6, 0.3);
+      jackGroup.add(abot);
+
+      const pearo = createPearoMarker();
+      pearo.position.set(-1.3, 1.3, 0.4);
+      jackGroup.add(pearo);
+
+      setupInput();
+      window.addEventListener("resize", onResize);
+
+      Presence.init();
+      say("Jack", "Local Surface online. WASD to move.");
+
+      animate();
+    }
+
+    function createJack() {
+      const group = new THREE.Group();
+
+      const matBody = new THREE.MeshStandardMaterial({
+        color: 0x22d3ee, metalness: 0.3, roughness: 0.4,
+        emissive: 0x0e7490, emissiveIntensity: 0.15
+      });
+      const matDark = new THREE.MeshStandardMaterial({
+        color: 0x0f172a, metalness: 0.5, roughness: 0.5
+      });
+      const matHead = new THREE.MeshStandardMaterial({
+        color: 0xe0f2fe, metalness: 0.1, roughness: 0.6
+      });
+
+      const legGeo = new THREE.CylinderGeometry(0.12, 0.14, 0.7, 8);
+      const legL = new THREE.Mesh(legGeo, matDark);
+      legL.position.set(-0.18, 0.35, 0);
+      const legR = new THREE.Mesh(legGeo, matDark);
+      legR.position.set(0.18, 0.35, 0);
+      group.add(legL, legR);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.7, 10), matBody);
+      torso.position.y = 1.05;
+      group.add(torso);
+
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), matBody);
+      shoulder.position.y = 1.4;
+      shoulder.scale.set(1.5, 0.7, 1);
+      group.add(shoulder);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), matHead);
+      head.position.y = 1.72;
+      group.add(head);
+
+      const glow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.55, 24),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+      );
+      glow.rotation.x = -Math.PI / 2;
+      glow.position.y = 0.02;
+      group.add(glow);
+
+      return group;
+    }
+
+    function createABotOrb() {
+      const group = new THREE.Group();
+      const core = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.18, 1),
+        new THREE.MeshStandardMaterial({
+          color: 0xa78bfa, emissive: 0x7c3aed, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3
+        })
+      );
+      group.add(core);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.28, 0.025, 8, 32),
+        new THREE.MeshBasicMaterial({ color: 0xc4b5fd, transparent: true, opacity: 0.7 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      group.add(ring);
+      group.userData.isABot = true;
+      return group;
+    }
+
+    function createPearoMarker() {
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 12, 12),
+        new THREE.MeshStandardMaterial({
+          color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.45, metalness: 0.4, roughness: 0.35
+        })
+      );
+      body.scale.set(0.85, 1.15, 0.85);
+      group.add(body);
+      const leaf = new THREE.Mesh(
+        new THREE.SphereGeometry(0.06, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+      );
+      leaf.position.set(0.08, 0.2, 0);
+      group.add(leaf);
+      group.userData.isPearo = true;
+      return group;
+    }
+
+    function addStars() {
+      const geo = new THREE.BufferGeometry();
+      const count = 600;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count * 3; i += 3) {
+        positions[i] = (Math.random() - 0.5) * 120;
+        positions[i + 1] = Math.random() * 40 + 5;
+        positions[i + 2] = (Math.random() - 0.5) * 120;
+      }
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({ color: 0xa5f3fc, size: 0.12, transparent: true, opacity: 0.7, sizeAttenuation: true });
+      scene.add(new THREE.Points(geo, mat));
+    }
+
+    function setupInput() {
+      const keyMap = {
+        KeyW: "w", ArrowUp: "w",
+        KeyS: "s", ArrowDown: "s",
+        KeyA: "a", ArrowLeft: "a",
+        KeyD: "d", ArrowRight: "d"
+      };
+
+      window.addEventListener("keydown", (e) => {
+        const k = keyMap[e.code];
+        if (k) {
+          keys[k] = true;
+          document.querySelector(`.wasd button[data-key="${k}"]`)?.classList.add("active");
+        }
+      });
+      window.addEventListener("keyup", (e) => {
+        const k = keyMap[e.code];
+        if (k) {
+          keys[k] = false;
+          document.querySelector(`.wasd button[data-key="${k}"]`)?.classList.remove("active");
+        }
+      });
+
+      document.querySelectorAll(".wasd button").forEach(btn => {
+        const k = btn.dataset.key;
+        btn.addEventListener("pointerdown", (e) => { e.preventDefault(); keys[k] = true; btn.classList.add("active"); });
+        btn.addEventListener("pointerup", () => { keys[k] = false; btn.classList.remove("active"); });
+        btn.addEventListener("pointerleave", () => { keys[k] = false; btn.classList.remove("active"); });
+      });
+    }
+
+    function updateMovement(dt) {
+      direction.set(0, 0, 0);
+      if (keys.w) direction.z -= 1;
+      if (keys.s) direction.z += 1;
+      if (keys.a) direction.x -= 1;
+      if (keys.d) direction.x += 1;
+
+      if (direction.lengthSq() > 0) {
+        direction.normalize();
+        velocity.x = direction.x * SPEED;
+        velocity.z = direction.z * SPEED;
+        const angle = Math.atan2(direction.x, direction.z);
+        jackGroup.rotation.y = angle;
+      } else {
+        velocity.x *= 0.85;
+        velocity.z *= 0.85;
+      }
+
+      jackGroup.position.x += velocity.x * dt;
+      jackGroup.position.z += velocity.z * dt;
+
+      const limit = 28;
+      jackGroup.position.x = THREE.MathUtils.clamp(jackGroup.position.x, -limit, limit);
+      jackGroup.position.z = THREE.MathUtils.clamp(jackGroup.position.z, -limit, limit);
+
+      const targetCam = new THREE.Vector3(jackGroup.position.x, 3.1, jackGroup.position.z + 7.2);
+      camera.position.lerp(targetCam, 1 - Math.pow(0.02, dt));
+      camera.lookAt(jackGroup.position.x, 1.2, jackGroup.position.z);
+
+      document.getElementById("coords").textContent =
+        `X ${jackGroup.position.x.toFixed(1)} m  ·  Z ${jackGroup.position.z.toFixed(1)} m`;
+
+      const t = clock.elapsedTime;
+      jackGroup.children.forEach(child => {
+        if (child.userData.isABot) {
+          child.position.y = 1.6 + Math.sin(t * 2.2) * 0.08;
+          child.rotation.y += dt * 0.9;
+        }
+        if (child.userData.isPearo) {
+          child.position.y = 1.3 + Math.sin(t * 1.7 + 1) * 0.06;
+          child.rotation.y -= dt * 0.6;
+        }
+      });
+    }
+
+    function say(who, text) {
+      const el = document.getElementById("dialogue");
+      el.className = who.toLowerCase().replace(" ", "");
+      el.innerHTML = `<span class="who">\( {who}:</span> \){text}`;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 3200);
+
+      if (who === "Jack") Jack.speak(text);
+      else if (who === "A Bot") Her.speak(text);
+      else if (who === "Pearo") Pearo.speak(text);
+    }
+
+    function goMiniEarth() {
+      say("A Bot", "Mini Earth view requested. Planetary layer not yet mounted.");
+    }
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      updateMovement(dt);
+      renderer.render(scene, camera);
+    }
+
+    LifeExpBus.on("jack:spoke", t => {
+      const el = document.getElementById("dialogue");
+      el.className = "jack show";
+      el.innerHTML = `<span class="who">Jack:</span>${t}`;
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 3200);
+    });
+    LifeExpBus.on("abot:spoke", t => {
+      const el = document.getElementById("dialogue");
+      el.className = "abot show";
+      el.innerHTML = `<span class="who">A Bot:</span>${t}`;
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 3200);
+    });
+    LifeExpBus.on("pearo:spoke", t => {
+      const el = document.getElementById("dialogue");
+      el.className = "pearo show";
+      el.innerHTML = `<span class="who">Pearo:</span>${t}`;
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 3200);
+    });
+
+    init();
+  </script>
+</body>
+</html>
